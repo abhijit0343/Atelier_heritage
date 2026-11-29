@@ -1,98 +1,96 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import React, { useEffect } from 'react';
+import { View, Text, StyleSheet, ActivityIndicator } from 'react-native';
+import { useRouter } from 'expo-router';
+import { useAuthStore } from '../store/useAuthStore';
+import { colors, spacing, typography } from '../theme';
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+/**
+ * Splash & Auth Gate Screen
+ * Evaluates stored token state and navigates to (tabs) or login screen
+ */
+export default function SplashScreenComponent() {
+  const router = useRouter();
+  const { checkAuth } = useAuthStore();
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
-    return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
-    );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  useEffect(() => {
+    let mounted = true;
+
+    async function evaluateAuth() {
+      // Small intentional pause for splash presence and token read
+      await new Promise((res) => setTimeout(res, 500));
+      const hasAuth = await checkAuth();
+
+      if (!mounted) return;
+
+      if (hasAuth) {
+        router.replace('/(tabs)' as any);
+      } else {
+        router.replace('/login');
+      }
+    }
+
+    evaluateAuth();
+
+    return () => {
+      mounted = false;
+    };
+  }, [checkAuth, router]);
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
+    <View style={styles.container}>
+      <View style={styles.center}>
+        <Text style={styles.kicker}>MAISON DE L’ARTISAN</Text>
+        <Text style={styles.title}>Atelier Heritage</Text>
+        <View style={styles.divider} />
+        <Text style={styles.tagline}>Curated objects for mindful living</Text>
+      </View>
 
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
-          />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+      <View style={styles.footer}>
+        <ActivityIndicator size="small" color={colors.accent} />
+      </View>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
-  },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
-  },
-  heroSection: {
+    backgroundColor: colors.primaryDark,
     alignItems: 'center',
     justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+    padding: spacing.xxl,
   },
-  title: {
-    textAlign: 'center',
+  center: {
+    alignItems: 'center',
   },
-  code: {
+  kicker: {
+    fontFamily: typography.sansMedium,
+    fontSize: typography.sizes.xs,
+    color: colors.accent,
+    letterSpacing: 3,
+    marginBottom: spacing.xs,
     textTransform: 'uppercase',
   },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  title: {
+    fontFamily: typography.serifBold,
+    fontSize: typography.sizes.hero,
+    color: colors.textOnPrimary,
+    letterSpacing: 1,
+  },
+  divider: {
+    width: 48,
+    height: 1,
+    backgroundColor: colors.accentDark,
+    marginVertical: spacing.lg,
+  },
+  tagline: {
+    fontFamily: typography.sansRegular,
+    fontSize: typography.sizes.sm,
+    color: '#A2B3AA',
+    letterSpacing: 0.5,
+  },
+  footer: {
+    position: 'absolute',
+    bottom: spacing.xxxl + spacing.md,
   },
 });
